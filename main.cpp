@@ -43,7 +43,7 @@ int main() {
         // }
 
         // ========= SIMULATE ==========
-        circle.simulate();
+        circle.simulate(window);
 
         // ========= RENDER ==========
         // Clear canvas
