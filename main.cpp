@@ -15,6 +15,10 @@ int main() {
     SDL_SetRenderVSync(renderer, 1); // Enables vsync to prevent screen tearing
 
     physics::Circle circle {.cx=50, .cy=50, .radius=30};
+    std::vector<SDL_FPoint> line {
+        { .x = 400, .y = 600 },
+        { .x = 800, .y = 300 },
+    };
 
     Uint64 last = SDL_GetTicksNS();
     bool running = true;
@@ -43,7 +47,7 @@ int main() {
         // }
 
         // ========= SIMULATE ==========
-        circle.simulate(window, dt);
+        circle.simulate(line, dt);
 
         // ========= RENDER ==========
         // Clear canvas
@@ -53,6 +57,7 @@ int main() {
 
         // Render here
         circle.draw(renderer);
+        SDL_RenderLines(renderer, line.data(), (int)line.size());
 
         // Present canvas to screen
         SDL_RenderPresent(renderer);

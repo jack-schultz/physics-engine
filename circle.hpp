@@ -1,9 +1,13 @@
 #pragma once
 #include <cmath>
-#include <filesystem>
+#include <vector>
 #include <SDL3/SDL.h>
 
 namespace physics {
+    inline float dot(SDL_FPoint a, SDL_FPoint b) {
+        return a.x * b.x + a.y * b.y;
+    }
+
     struct Circle {
         float cx {};
         float cy {};
@@ -20,17 +24,39 @@ namespace physics {
         void set_top(   float y) { cy = y + radius; }
         void set_bottom(float y) { cy = y - radius; }
 
-        void simulate(SDL_Window* window, float dt) {
+        void simulate(std::vector<SDL_FPoint> line, float dt) {
             cx += speed_x * dt;
             cy += speed_y * dt;
 
-            int w = 0, h = 0;
-            if (SDL_GetWindowSize(window, &w, &h)) {
-                // Bounce off walls
-                if (right() > w)  { set_right(w);  speed_x = -abs(speed_x); }
-                if (left() < 0)   { set_left(0); speed_x = abs(speed_x); }
-                if (bottom() > h) { set_bottom(h); speed_y = -abs(speed_y); }
-                if (top() < 0)    { set_top(0);  speed_y = abs(speed_y); }
+            // get normal from points
+            SDL_FPoint a = line[0];
+            SDL_FPoint b = line[1];
+            SDL_FPoint d {.x = b.x - a.x, .y = b.y - a.y};
+            d = {d.x / sqrt(d.x*d.x + d.y*d.y), d.y / sqrt(d.x*d.x + d.y*d.y)};
+            SDL_FPoint normal = {d.y, -d.x};
+
+            // collisions only need a point on the line and the line's normal
+            collide_line(a, normal);
+        }
+
+        void collide_line(SDL_FPoint point, SDL_FPoint normal) {
+            // dot product gives distance to line
+            float dist = dot({cx - point.x, cy - point.y}, normal);
+            if (dist < radius) {
+                // calc and rectify overlap
+                float overlap = radius - dist;
+                cx += overlap * normal.x;
+                cy += overlap * normal.y;
+
+                // vel_along_normal is vel towards the line, along the normal vector
+                float vel_along_normal = dot({speed_x, speed_y}, normal);
+                // vn < 0 means moving toward line
+                // vn > 0 means moving away from like
+                // vn == 0 means moving parallel
+                if (vel_along_normal < 0) {
+                    speed_x += 2 * vel_along_normal * -normal.x;
+                    speed_y += 2 * vel_along_normal * -normal.y;
+                }
             }
         }
 
