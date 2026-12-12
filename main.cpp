@@ -1,37 +1,12 @@
-#include <cmath>
-#include <vector>
 #include <SDL3/SDL.h>
-
-
-struct Circle {
-    float cx {};
-    float cy {};
-    float speed_x {1};
-    float speed_y {1};
-    int radius {};
-
-    void simulate() {
-        cx += speed_x;
-        cy += speed_y;
-    }
-
-    void draw(SDL_Renderer* renderer) const {
-        // iterates over every y pixel from bottom to top (one per horizontal line)
-        for (int dy = -radius; dy <= radius; ++dy) {
-            // y^2 + x^2 = r^2 cuz pythag (we want x, we have y & r)
-            // half_width = sqrt(r^2 - dy^2)
-            float half_width = std::sqrt(radius * radius - dy * dy);
-            SDL_RenderLine(renderer, cx - half_width, cy + dy, cx + half_width, cy + dy);
-        }
-    }
-};
+#include "circle.hpp"
 
 int main() {
     // Create 2 null pointers which are given to the function to be filled in
     // It is done this way as C++ cannot return multiple variables
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
-    int success = SDL_CreateWindowAndRenderer("Physics", 800, 600, 0, &window, &renderer);
+    int success = SDL_CreateWindowAndRenderer("Physics Engine", 800, 600, 0, &window, &renderer);
     if (!success) {
         SDL_Log("Window/renderer creation failed: %s", SDL_GetError());
         SDL_Quit();
@@ -39,7 +14,7 @@ int main() {
     }
     SDL_SetRenderVSync(renderer, 1); // Enables vsync to prevent screen tearing
 
-    Circle circle {.cx=50, .cy=50, .radius=30};
+    physics::Circle circle {.cx=50, .cy=50, .radius=30};
 
     Uint64 last = SDL_GetTicksNS();
     bool running = true;
