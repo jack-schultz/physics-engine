@@ -2,12 +2,10 @@
 #include <cmath>
 #include <vector>
 #include <SDL3/SDL.h>
+#include "line.hpp"
+#include "math.hpp"
 
 namespace physics {
-    inline float dot(SDL_FPoint a, SDL_FPoint b) {
-        return a.x * b.x + a.y * b.y;
-    }
-
     struct Circle {
         float cx {};
         float cy {};
@@ -24,19 +22,14 @@ namespace physics {
         void set_top(   float y) { cy = y + radius; }
         void set_bottom(float y) { cy = y - radius; }
 
-        void simulate(std::vector<SDL_FPoint> line, float dt) {
+        void simulate(std::vector<physics::Line> lines, float dt) {
             cx += speed_x * dt;
             cy += speed_y * dt;
 
-            // get normal from points
-            SDL_FPoint a = line[0];
-            SDL_FPoint b = line[1];
-            SDL_FPoint d {.x = b.x - a.x, .y = b.y - a.y};
-            d = {d.x / sqrt(d.x*d.x + d.y*d.y), d.y / sqrt(d.x*d.x + d.y*d.y)};
-            SDL_FPoint normal = {d.y, -d.x};
-
-            // collisions only need a point on the line and the line's normal
-            collide_line(a, normal);
+            // collide w all lines
+            for (int i = 0; i < (int)lines.size(); i++) {
+                collide_line(lines[i].a, lines[i].normal);
+            }
         }
 
         void collide_line(SDL_FPoint point, SDL_FPoint normal) {
