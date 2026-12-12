@@ -7,8 +7,8 @@ namespace physics {
     struct Circle {
         float cx {};
         float cy {};
-        float speed_x {3};
-        float speed_y {3};
+        float speed_x {300};
+        float speed_y {300};
         int radius {};
 
         float left()   const { return cx - radius; }
@@ -20,9 +20,9 @@ namespace physics {
         void set_top(   float y) { cy = y + radius; }
         void set_bottom(float y) { cy = y - radius; }
 
-        void simulate(SDL_Window* window) {
-            cx += speed_x;
-            cy += speed_y;
+        void simulate(SDL_Window* window, float dt) {
+            cx += speed_x * dt;
+            cy += speed_y * dt;
 
             int w = 0, h = 0;
             if (SDL_GetWindowSize(window, &w, &h)) {
