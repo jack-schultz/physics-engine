@@ -14,20 +14,28 @@ int main() {
     }
     SDL_SetRenderVSync(renderer, 1); // Enables vsync to prevent screen tearing
 
-    physics::Circle circle {.cx=100, .cy=100, .radius=30};
+    physics::Circle circle {.cx=200, .cy=200, .radius=30};
     std::vector<physics::Line> lines {
         {
-            {400, 600},
-            {800, 0}
+            {800-1, 0},
+            {0, 0},
         },
         {
-            {800, 90},
-            {0, 30},
+            {0, 600-1},
+            {800-1, 600-1},
         },
         {
             {0, 0},
-            {400, 600}
+            {0, 600-1},
         },
+        {
+            {800-1, 600-1},
+            {800-1, 0},
+        },
+        {
+            {400, 300},
+            {800-1, 0},
+        }
     };
 
     Uint64 last = SDL_GetTicksNS();

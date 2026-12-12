@@ -1,5 +1,6 @@
 #pragma once
 #include <cmath>
+#include <iostream>
 #include <vector>
 #include <SDL3/SDL.h>
 #include "line.hpp"
@@ -30,38 +31,43 @@ namespace physics {
 
             // collide w all lines
             for (int i = 0; i < (int)lines.size(); i++) {
-                collide_line(lines[i].a, lines[i].normal);
+                collide_line(lines[i]);
             }
         }
 
-        void collide_line(SDL_FPoint point, SDL_FPoint normal) {
+        void collide_line(physics::Line line) {
             // dot product gives distance to line
-            float dist = dot({cx - point.x, cy - point.y}, normal);
-            if (dist < radius) {
+            float dist_to_line = dot({cx - line.a.x, cy - line.a.y}, line.normal);
+            float dist_along_line = dot({cx - line.a.x, cy - line.a.y}, line.direction);
+
+            // point the normal towards side of circle
+            SDL_FPoint normal = line.normal;
+            if (dist_to_line < 0) {
+                normal = {-normal.x, -normal.y};
+                dist_to_line = -dist_to_line;
+            }
+
+            // if colliding w line
+            if (
+                dist_to_line <  radius && // if circle is within radius distance from either side
+                dist_to_line > -radius &&
+                0 < dist_along_line &&    // if circle is within length of line
+                dist_along_line < line.length
+            ) {
+                float speed_along_normal = dot({speed_x, speed_y}, normal);
+                float speed_parallel = dot({speed_x, speed_y}, line.direction);
+
                 // calc and rectify overlap
-                float overlap = radius - dist;
+                float overlap = radius - dist_to_line;
                 cx += overlap * normal.x;
                 cy += overlap * normal.y;
 
-                // vel_along_normal is vel towards the line, along the normal vector
-                float speed_along_normal = dot({speed_x, speed_y}, normal);
-                // vn < 0 means moving toward line
-                // vn > 0 means moving away from like
-                // vn == 0 means moving parallel
-                if (speed_along_normal < 0) {
-                    // tangent is normal rotated 90 degrees
-                    SDL_FPoint tangent {-normal.y, normal.x};
-                    float speed_along_tangent = dot({speed_x, speed_y}, tangent);
+                speed_along_normal  *= -restitution; // reverse and scale the bounce
+                speed_parallel *= 1 - friction; // slow the slide speed
 
-                    // restitution affects speed along normal
-                    // friction affects speed along tangent
-                    speed_along_normal  *= -restitution; // reverse and scale the bounce
-                    speed_along_tangent *= 1 - friction; // slow the slide
-
-                    // recombine
-                    speed_x = speed_along_normal * normal.x + speed_along_tangent * tangent.x;
-                    speed_y = speed_along_normal * normal.y + speed_along_tangent * tangent.y;
-                }
+                // recombine
+                speed_x = speed_along_normal * normal.x + speed_parallel * line.direction.x;
+                speed_y = speed_along_normal * normal.y + speed_parallel * line.direction.y;
             }
         }
 
