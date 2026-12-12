@@ -1,5 +1,6 @@
 #pragma once
 #include <cmath>
+#include <filesystem>
 #include <SDL3/SDL.h>
 
 namespace physics {
@@ -25,22 +26,11 @@ namespace physics {
 
             int w = 0, h = 0;
             if (SDL_GetWindowSize(window, &w, &h)) {
-                if (right() > w) {
-                    set_right(w);
-                    speed_x *= -1;
-                }
-                if (left() < 0) {
-                    set_left(0);
-                    speed_x *= -1;
-                }
-                if (bottom() > h) {
-                    set_bottom(h);
-                    speed_y *= -1;
-                }
-                if (top() < 0) {
-                    set_top(0);
-                    speed_y *= -1;
-                }
+                // Bounce off walls
+                if (right() > w)  { set_right(w);  speed_x = -abs(speed_x); }
+                if (left() < 0)   { set_left(0); speed_x = abs(speed_x); }
+                if (bottom() > h) { set_bottom(h); speed_y = -abs(speed_y); }
+                if (top() < 0)    { set_top(0);  speed_y = abs(speed_y); }
             }
         }
 
