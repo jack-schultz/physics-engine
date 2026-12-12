@@ -35,39 +35,42 @@ namespace physics {
             }
         }
 
-        void collide_line(physics::Line line) {
-            // dot product gives distance to line
-            float dist_to_line = dot({cx - line.a.x, cy - line.a.y}, line.normal);
+        void collide_line(const Line& line) {
             float dist_along_line = dot({cx - line.a.x, cy - line.a.y}, line.direction);
+            // closest point on the line to the circle without going off the line
+            float dist_along_line_clamp = std::clamp(dist_along_line, 0.0f, line.length);
+            SDL_FPoint closest {line.a.x + dist_along_line_clamp * line.direction.x, line.a.y + dist_along_line_clamp * line.direction.y};
 
-            // point the normal towards side of circle
+            // offset from the closest point to the circle
+            SDL_FPoint offset {cx - closest.x, cy - closest.y};
+
+            // check if touching from squared as its quicker to calculate
+            float dist_squared = dot(offset, offset);
+            if (dist_squared >= radius * radius) return; // not touching
+            float dist_to_point = std::sqrt(dist_squared);
+
+            // normal points from the closest point on the line to the circle
+            // this means the ends of lines are handled properly
             SDL_FPoint normal = line.normal;
-            if (dist_to_line < 0) {
-                normal = {-normal.x, -normal.y};
-                dist_to_line = -dist_to_line;
-            }
+            if (dist_to_point > 0) normal = {offset.x / dist_to_point, offset.y / dist_to_point};
+            SDL_FPoint tangent {-normal.y, normal.x};
 
-            // if colliding w line
-            if (
-                dist_to_line <  radius && // if circle is within radius distance from either side
-                dist_to_line > -radius &&
-                0 < dist_along_line &&    // if circle is within length of line
-                dist_along_line < line.length
-            ) {
-                float speed_along_normal = dot({speed_x, speed_y}, normal);
-                float speed_parallel = dot({speed_x, speed_y}, line.direction);
+            // calc and rectify overlap
+            float overlap = radius - dist_to_point;
+            cx += overlap * normal.x;
+            cy += overlap * normal.y;
 
-                // calc and rectify overlap
-                float overlap = radius - dist_to_line;
-                cx += overlap * normal.x;
-                cy += overlap * normal.y;
+            // only bounce if moving towards the line
+            float speed_along_normal = dot({speed_x, speed_y}, normal);
+            if (speed_along_normal < 0) {
+                float speed_parallel = dot({speed_x, speed_y}, tangent);
 
-                speed_along_normal  *= -restitution; // reverse and scale the bounce
-                speed_parallel *= 1 - friction; // slow the slide speed
+                speed_along_normal *= -restitution; // reverse and scale the bounce
+                speed_parallel *= 1 - friction;     // slow the slide speed
 
                 // recombine
-                speed_x = speed_along_normal * normal.x + speed_parallel * line.direction.x;
-                speed_y = speed_along_normal * normal.y + speed_parallel * line.direction.y;
+                speed_x = speed_along_normal * normal.x + speed_parallel * tangent.x;
+                speed_y = speed_along_normal * normal.y + speed_parallel * tangent.y;
             }
         }
 
