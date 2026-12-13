@@ -44,11 +44,12 @@ int main() {
             {800-1, 0},
         },
         {
-            {400, 300},
-            {800-1, 0},
+            {400, 450},
+            {0, 300},
         }
     };
 
+    float accumulator = 0; // time since last frame for physics to process
     const float dt_physics = 1.0f / (60.0f * 4.0f); // at 60fps this is ~4 steps per frame
 
     Uint64 last = SDL_GetTicksNS();
@@ -71,7 +72,6 @@ int main() {
         float dt_frame = (now - last) / 1e9f;
         dt_frame = std::min(dt_frame, 1.0f / 30.0f);
         last = now;
-        float accumulator = 0; // used for dt_physics
 
         // ========= INPUTS ==========
         // const bool* keys = SDL_GetKeyboardState(nullptr);
@@ -84,7 +84,7 @@ int main() {
         accumulator += dt_frame;
         while (accumulator >= dt_physics) {
             for (int i=0; i < circles.size(); i++) {
-                circles[i].simulate(lines, dt_physics);
+                circles[i].simulate(lines, circles, dt_physics);
             }
             accumulator -= dt_physics;
         }

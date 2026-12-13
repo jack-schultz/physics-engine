@@ -11,10 +11,10 @@ namespace physics {
         float cx {};
         float cy {};
         int radius {};
-        float speed_x {500};
-        float speed_y {500};
-        float restitution {1}; // 0 = slime,       1 = bouncy ball
-        float friction    {0}; // 0 = no friction, 1 = max friction
+        float speed_x {100};
+        float speed_y {0};
+        float restitution {0.8}; // 0 = slime,       1 = bouncy ball
+        float friction    {0.02}; // 0 = no friction, 1 = max friction
         float acceleration_x {}; // px p s
         float acceleration_y {}; // px p s
 
@@ -27,7 +27,7 @@ namespace physics {
         void set_top(   float y) { cy = y + radius; }
         void set_bottom(float y) { cy = y - radius; }
 
-        void simulate(std::vector<physics::Line> lines, float dt) {
+        void simulate(std::vector<physics::Line> &lines, std::vector<physics::Circle> &circles, float dt) {
             acceleration_x = 0;
             acceleration_y = 1800; // gravity
             // s = ut + 1/2at^2
@@ -38,12 +38,61 @@ namespace physics {
             speed_y += acceleration_y * dt;
 
             // collide w all lines
-            for (int i = 0; i < (int)lines.size(); i++) {
+            for (int i = 0; i < lines.size(); i++) {
                 collide_line(lines[i]);
+            }
+
+            // collide w all circles
+            for (int i = 0; i < circles.size(); i++) {
+                collide_circle(circles[i]);
             }
         }
 
-        void collide_line(const Line& line) {
+        void collide_circle(Circle &circle) {
+            SDL_FPoint offset {cx - circle.cx, cy - circle.cy};
+            float dist_squared = dot(offset, offset); // c^2 = a^2 + b^2
+
+            float sum_radii = radius + circle.radius;
+            if (dist_squared > sum_radii*sum_radii) { return; } // not touching
+
+            float dist = std::sqrt(dist_squared);
+            if (dist == 0) { return; }
+
+            // normal points to other circle
+            SDL_FPoint normal {offset.x / dist, offset.y / dist};
+
+            if (dist > 0) normal = {offset.x / dist, offset.y / dist};
+            SDL_FPoint parallel {-normal.y, normal.x};
+
+            // calc and rectify overlap
+            float overlap = sum_radii - dist;
+            cx += overlap/2 * normal.x;
+            cy += overlap/2 * normal.y;
+            circle.cx -= overlap/2 * normal.x;
+            circle.cy -= overlap/2 * normal.y;
+
+            SDL_FPoint speed_relative {speed_x - circle.speed_x, speed_y - circle.speed_y};
+            float speed_along_normal = dot(speed_relative, normal);
+            if (speed_along_normal > 0) { return; } // not moving towards collision
+            float speed_along_parallel = dot(speed_relative, parallel);
+
+            float bounce = (restitution + circle.restitution) / 2;
+            float grip   = (friction    + circle.friction   ) / 2;
+
+            // each circle takes half of the change
+            float change_normal = -(1 + bounce) * speed_along_normal / 2;
+            float change_parallel = -grip * speed_along_parallel / 2;
+
+            // recombine
+            float change_x = change_normal * normal.x + change_parallel * parallel.x;
+            float change_y = change_normal * normal.y + change_parallel * parallel.y;
+            speed_x += change_x;
+            speed_y += change_y;
+            circle.speed_x -= change_x;
+            circle.speed_y -= change_y;
+        }
+
+        void collide_line(const Line &line) {
             float dist_along_line = dot({cx - line.a.x, cy - line.a.y}, line.direction);
             // closest point on the line to the circle without going off the line
             float dist_along_line_clamp = std::clamp(dist_along_line, 0.0f, line.length);
@@ -68,27 +117,24 @@ namespace physics {
             cx += overlap * normal.x;
             cy += overlap * normal.y;
 
-
-            // only bounce if moving towards the line
             float speed_along_normal = dot({speed_x, speed_y}, normal);
-            if (speed_along_normal < 0) {
-                float speed_parallel = dot({speed_x, speed_y}, tangent);
+            if (speed_along_normal > 0) { return; } // not moving towards collision
+            float speed_along_parallel = dot({speed_x, speed_y}, tangent);
 
-                // speed at the moment of contact, before it sank in by overlap
-                // This reduces speed along normal by the amount stolen when correcting overlap
-                float acceleration_along_normal = dot({acceleration_x, acceleration_y}, normal);
-                float impact_squared = speed_along_normal * speed_along_normal + 2 * acceleration_along_normal * overlap;
-                // v^2 = u^2 + 2as (s is displacement)
-                // u^2 = v^2 + 2a * overlap
-                speed_along_normal = -std::sqrt(std::max(impact_squared, 0.0f));
+            // speed at the moment of contact, before it sank in by overlap
+            // This reduces speed along normal by the amount stolen when correcting overlap
+            float acceleration_along_normal = dot({acceleration_x, acceleration_y}, normal);
+            float impact_squared = speed_along_normal * speed_along_normal + 2 * acceleration_along_normal * overlap;
+            // v^2 = u^2 + 2as (s is displacement)
+            // u^2 = v^2 + 2a * overlap
+            speed_along_normal = -std::sqrt(std::max(impact_squared, 0.0f));
 
-                speed_along_normal *= -restitution; // reverse and scale the bounce
-                speed_parallel *= 1 - friction;     // slow the slide speed
+            speed_along_normal   *= -restitution; // reverse and scale the bounce
+            speed_along_parallel *= 1 - friction; // slow the slide speed
 
-                // recombine
-                speed_x = speed_along_normal * normal.x + speed_parallel * tangent.x;
-                speed_y = speed_along_normal * normal.y + speed_parallel * tangent.y;
-            }
+            // recombine
+            speed_x = speed_along_normal * normal.x + speed_along_parallel * tangent.x;
+            speed_y = speed_along_normal * normal.y + speed_along_parallel * tangent.y;
         }
 
         void draw(SDL_Renderer* renderer) const {
