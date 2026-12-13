@@ -13,8 +13,8 @@ namespace physics {
         int radius {};
         float speed_x {100};
         float speed_y {0};
-        float restitution {0.8}; // 0 = slime,       1 = bouncy ball
-        float friction    {0.02}; // 0 = no friction, 1 = max friction
+        float restitution {0.8}; // 0 = slime, 1 = bouncy ball
+        float friction    {0.2}; // friction coefficient; rubber on concrete 0.8; steel on steel 0.6; ice on ice 0.03
         float acceleration_x {}; // px p s
         float acceleration_y {}; // px p s
 
@@ -65,7 +65,7 @@ namespace physics {
             float speed_along_parallel = dot(speed_relative, parallel);
 
             float bounce = (restitution + circle.restitution) / 2;
-            float grip   = (friction    + circle.friction   ) / 2;
+            float grip = std::sqrt(friction * circle.friction);
 
             // each circle takes half of the change
             float change_normal = -(1 + bounce) * speed_along_normal / 2;
@@ -109,6 +109,8 @@ namespace physics {
             if (speed_along_normal > 0) { return; } // not moving towards collision
             float speed_along_parallel = dot({speed_x, speed_y}, tangent);
 
+            float speed_along_normal_before = speed_along_normal;
+
             // speed at the moment of contact, before it sank in by overlap
             // This reduces speed along normal by the amount stolen when correcting overlap
             float acceleration_along_normal = dot({acceleration_x, acceleration_y}, normal);
@@ -116,9 +118,22 @@ namespace physics {
             // v^2 = u^2 + 2as (s is displacement)
             // u^2 = v^2 + 2a * overlap
             speed_along_normal = -std::sqrt(std::max(impact_squared, 0.0f));
-
             speed_along_normal   *= -restitution; // reverse and scale the bounce
-            speed_along_parallel *= 1 - friction; // slow the slide speed
+
+            // friction can only change the slide speed by an amount based on the normal change
+            // because this is calculated using friction coefficient
+            // F <= muN (F is friction force, mu is friction coefficient, N is normal force)
+            // convert to speed its Force x time = mass x change in speed
+            // F = m * slide_change / dt; N = m * normal_change / dt; mu=mu
+            // so m * slide_change / dt <= mu * m * normal_change / dt
+            // mass and time cancel from both sides
+            // slide_change <= mu * normal_change
+            // so max_change = mu * normal_change
+            float speed_along_normal_change = speed_along_normal - speed_along_normal_before;
+            float grip = std::sqrt(friction * line.friction);
+            float max_change = grip * speed_along_normal_change;
+            float friction_change = std::clamp(speed_along_parallel, -max_change, max_change);
+            speed_along_parallel -= friction_change;
 
             // recombine
             speed_x = speed_along_normal * normal.x + speed_along_parallel * tangent.x;
