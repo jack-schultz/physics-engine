@@ -25,6 +25,8 @@ int main() {
         {100, 180, 20},
         {140, 180, 20},
         {180, 180, 20},
+
+        {20, 285, 20},
     };
     std::vector<physics::Line> lines {
         {
@@ -83,8 +85,21 @@ int main() {
         // compute in the time since last frame
         accumulator += dt_frame;
         while (accumulator >= dt_physics) {
+            // move circles
             for (int i=0; i < circles.size(); i++) {
-                circles[i].simulate(lines, circles, dt_physics);
+                circles[i].move(dt_physics);
+            }
+            // collide w all circles
+            for (int i = 0; i < circles.size(); i++) {
+                for (int j = i + 1; j < circles.size(); j++) {
+                    circles[i].collide_circle(circles[j]);
+                }
+            }
+            // collide w all lines
+            for (int i = 0; i < circles.size(); i++) {
+                for (int j = 0; j < lines.size(); j++) {
+                    circles[i].collide_line(lines[j]);
+                }
             }
             accumulator -= dt_physics;
         }

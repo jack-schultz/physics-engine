@@ -27,7 +27,7 @@ namespace physics {
         void set_top(   float y) { cy = y + radius; }
         void set_bottom(float y) { cy = y - radius; }
 
-        void simulate(std::vector<physics::Line> &lines, std::vector<physics::Circle> &circles, float dt) {
+        void move(float dt) {
             acceleration_x = 0;
             acceleration_y = 1800; // gravity
             // s = ut + 1/2at^2
@@ -36,16 +36,6 @@ namespace physics {
             cy += speed_y * dt + 0.5f * acceleration_y * dt * dt;
             speed_x += acceleration_x * dt;
             speed_y += acceleration_y * dt;
-
-            // collide w all lines
-            for (int i = 0; i < lines.size(); i++) {
-                collide_line(lines[i]);
-            }
-
-            // collide w all circles
-            for (int i = 0; i < circles.size(); i++) {
-                collide_circle(circles[i]);
-            }
         }
 
         void collide_circle(Circle &circle) {
@@ -58,10 +48,8 @@ namespace physics {
             float dist = std::sqrt(dist_squared);
             if (dist == 0) { return; }
 
-            // normal points to other circle
+            // normal points from other circle
             SDL_FPoint normal {offset.x / dist, offset.y / dist};
-
-            if (dist > 0) normal = {offset.x / dist, offset.y / dist};
             SDL_FPoint parallel {-normal.y, normal.x};
 
             // calc and rectify overlap
