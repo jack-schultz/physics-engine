@@ -5,6 +5,7 @@
 #include <SDL3/SDL.h>
 #include "line.hpp"
 #include "math.hpp"
+#include <algorithm>
 
 namespace physics {
     struct Circle {
@@ -13,8 +14,8 @@ namespace physics {
         int radius {};
         float speed_x {100};
         float speed_y {0};
-        float restitution {0.8}; // 0 = slime, 1 = bouncy ball
-        float friction    {0.2}; // friction coefficient; rubber on concrete 0.8; steel on steel 0.6; ice on ice 0.03
+        float restitution {0.95}; // 0 = slime, 1 = perfect bouncy ball
+        float friction    {0.1}; // friction coefficient; rubber on concrete 0.8; steel on steel 0.6; ice on ice 0.03
         float acceleration_x {}; // px p s
         float acceleration_y {}; // px p s
 
@@ -64,12 +65,13 @@ namespace physics {
             if (speed_along_normal > 0) { return; } // not moving towards collision
             float speed_along_parallel = dot(speed_relative, parallel);
 
-            float bounce = (restitution + circle.restitution) / 2;
+            float bounce = std::min(restitution, circle.restitution);
             float grip = std::sqrt(friction * circle.friction);
 
             // each circle takes half of the change
             float change_normal = -(1 + bounce) * speed_along_normal / 2;
-            float change_parallel = -grip * speed_along_parallel / 2;
+            float max_change = grip * change_normal;
+            float change_parallel = std::clamp(-speed_along_parallel / 2, -max_change, max_change);
 
             // recombine
             float change_x = change_normal * normal.x + change_parallel * parallel.x;
@@ -118,7 +120,8 @@ namespace physics {
             // v^2 = u^2 + 2as (s is displacement)
             // u^2 = v^2 + 2a * overlap
             speed_along_normal = -std::sqrt(std::max(impact_squared, 0.0f));
-            speed_along_normal   *= -restitution; // reverse and scale the bounce
+            float bounce = std::min(restitution, line.restitution);
+            speed_along_normal *= -bounce; // reverse and scale the bounce
 
             // friction can only change the slide speed by an amount based on the normal change
             // because this is calculated using friction coefficient
