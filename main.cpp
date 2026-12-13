@@ -1,5 +1,6 @@
 #include <SDL3/SDL.h>
 #include "circle.hpp"
+#include <vector>
 
 int main() {
     // Create 2 null pointers which are given to the function to be filled in
@@ -14,7 +15,17 @@ int main() {
     }
     SDL_SetRenderVSync(renderer, 1); // Enables vsync to prevent screen tearing
 
-    physics::Circle circle {.cx=270, .cy=200, .radius=30};
+    std::vector<physics::Circle> circles {
+        {100, 100, 20},
+        {140, 100, 20},
+        {180, 100, 20},
+        {100, 140, 20},
+        {140, 140, 20},
+        {180, 140, 20},
+        {100, 180, 20},
+        {140, 180, 20},
+        {180, 180, 20},
+    };
     std::vector<physics::Line> lines {
         {
             {800-1, 0},
@@ -38,6 +49,8 @@ int main() {
         }
     };
 
+    const float dt_physics = 1.0f / (60.0f * 4.0f); // at 60fps this is ~4 steps per frame
+
     Uint64 last = SDL_GetTicksNS();
     bool running = true;
     while (running) {
@@ -55,9 +68,10 @@ int main() {
         // ========= DELTA TIME ==========
         // Calculate dt from now vs last values
         Uint64 now = SDL_GetTicksNS();
-        float dt = (now - last) / 1e9f;
-        dt = std::min(dt, 1.0f / 30.0f);
+        float dt_frame = (now - last) / 1e9f;
+        dt_frame = std::min(dt_frame, 1.0f / 30.0f);
         last = now;
+        float accumulator = 0; // used for dt_physics
 
         // ========= INPUTS ==========
         // const bool* keys = SDL_GetKeyboardState(nullptr);
@@ -66,7 +80,14 @@ int main() {
         // }
 
         // ========= SIMULATE ==========
-        circle.simulate(lines, dt);
+        // compute in the time since last frame
+        accumulator += dt_frame;
+        while (accumulator >= dt_physics) {
+            for (int i=0; i < circles.size(); i++) {
+                circles[i].simulate(lines, dt_physics);
+            }
+            accumulator -= dt_physics;
+        }
 
         // ========= RENDER ==========
         // Clear canvas
@@ -75,9 +96,11 @@ int main() {
         SDL_SetRenderDrawColor(renderer, 220, 80, 60, 255);
 
         // Render here
-        circle.draw(renderer);
-        for (const physics::Line& line : lines) {
-            line.draw(renderer);
+        for (int i=0; i < circles.size(); i++) {
+            circles[i].draw(renderer);
+        }
+        for (int i=0; i < lines.size(); i++) {
+            lines[i].draw(renderer);
         }
 
         // Present canvas to screen
