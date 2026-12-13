@@ -14,7 +14,7 @@ int main() {
     }
     SDL_SetRenderVSync(renderer, 1); // Enables vsync to prevent screen tearing
 
-    physics::Circle circle {.cx=200, .cy=200, .radius=30};
+    physics::Circle circle {.cx=270, .cy=200, .radius=30};
     std::vector<physics::Line> lines {
         {
             {800-1, 0},

@@ -11,10 +11,12 @@ namespace physics {
         float cx {};
         float cy {};
         int radius {};
-        float speed_x {300};
-        float speed_y {300};
+        float speed_x {500};
+        float speed_y {500};
         float restitution {1}; // 0 = slime,       1 = bouncy ball
         float friction    {0}; // 0 = no friction, 1 = max friction
+        float acceleration_x {}; // px p s
+        float acceleration_y {}; // px p s
 
         float left()   const { return cx - radius; }
         float right()  const { return cx + radius; }
@@ -26,8 +28,14 @@ namespace physics {
         void set_bottom(float y) { cy = y - radius; }
 
         void simulate(std::vector<physics::Line> lines, float dt) {
-            cx += speed_x * dt;
-            cy += speed_y * dt;
+            acceleration_x = 0;
+            acceleration_y = 1800; // gravity
+            // s = ut + 1/2at^2
+            // curr_vel = initial_vel * time_elapsed + 1/2 * acceleration * time_elapsed^2
+            cx += speed_x * dt + 0.5f * acceleration_x * dt * dt;
+            cy += speed_y * dt + 0.5f * acceleration_y * dt * dt;
+            speed_x += acceleration_x * dt;
+            speed_y += acceleration_y * dt;
 
             // collide w all lines
             for (int i = 0; i < (int)lines.size(); i++) {
@@ -60,10 +68,19 @@ namespace physics {
             cx += overlap * normal.x;
             cy += overlap * normal.y;
 
+
             // only bounce if moving towards the line
             float speed_along_normal = dot({speed_x, speed_y}, normal);
             if (speed_along_normal < 0) {
                 float speed_parallel = dot({speed_x, speed_y}, tangent);
+
+                // speed at the moment of contact, before it sank in by overlap
+                // This reduces speed along normal by the amount stolen when correcting overlap
+                float acceleration_along_normal = dot({acceleration_x, acceleration_y}, normal);
+                float impact_squared = speed_along_normal * speed_along_normal + 2 * acceleration_along_normal * overlap;
+                // v^2 = u^2 + 2as (s is displacement)
+                // u^2 = v^2 + 2a * overlap
+                speed_along_normal = -std::sqrt(std::max(impact_squared, 0.0f));
 
                 speed_along_normal *= -restitution; // reverse and scale the bounce
                 speed_parallel *= 1 - friction;     // slow the slide speed
