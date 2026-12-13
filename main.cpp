@@ -1,5 +1,7 @@
 #include <SDL3/SDL.h>
 #include "circle.hpp"
+#include "line.hpp"
+#include "spring.hpp"
 #include <vector>
 
 int main() {
@@ -18,16 +20,8 @@ int main() {
     std::vector<physics::Circle> circles {
         {100, 100, 20},
         {140, 100, 20},
-        {180, 100, 20},
-        {100, 140, 20},
-        {140, 140, 20},
-        {180, 140, 20},
-        {100, 180, 20},
-        {140, 180, 20},
-        {180, 180, 20},
-
-        {20, 285, 20},
     };
+    std::vector<physics::Spring> springs { {circles[0], circles[1]} };
     std::vector<physics::Line> lines {
         {
             {800-1, 0},
@@ -88,6 +82,10 @@ int main() {
             // move circles
             for (int i=0; i < circles.size(); i++) {
                 circles[i].move(dt_physics);
+            }
+            // apply spring forces
+            for (int i = 0; i < springs.size(); i++) {
+                springs[i].apply();
             }
             // collide w all circles
             for (int i = 0; i < circles.size(); i++) {

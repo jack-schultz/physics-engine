@@ -12,9 +12,9 @@ namespace physics {
         float cx {};
         float cy {};
         int radius {};
-        float speed_x {100};
-        float speed_y {0};
-        float restitution {0.95}; // 0 = slime, 1 = perfect bouncy ball
+        float vel_x {100};
+        float vel_y {0};
+        float restitution {0.9}; // 0 = slime, 1 = perfect bouncy ball
         float friction    {0.1}; // friction coefficient; rubber on concrete 0.8; steel on steel 0.6; ice on ice 0.03
         float acceleration_x {}; // px p s
         float acceleration_y {}; // px p s
@@ -30,13 +30,13 @@ namespace physics {
 
         void move(float dt) {
             acceleration_x = 0;
-            acceleration_y = 1800; // gravity
+            acceleration_y = 900; // gravity
             // s = ut + 1/2at^2
             // curr_vel = initial_vel * time_elapsed + 1/2 * acceleration * time_elapsed^2
-            cx += speed_x * dt + 0.5f * acceleration_x * dt * dt;
-            cy += speed_y * dt + 0.5f * acceleration_y * dt * dt;
-            speed_x += acceleration_x * dt;
-            speed_y += acceleration_y * dt;
+            cx += vel_x * dt + 0.5f * acceleration_x * dt * dt;
+            cy += vel_y * dt + 0.5f * acceleration_y * dt * dt;
+            vel_x += acceleration_x * dt;
+            vel_y += acceleration_y * dt;
         }
 
         void collide_circle(Circle &circle) {
@@ -60,7 +60,7 @@ namespace physics {
             circle.cx -= overlap/2 * normal.x;
             circle.cy -= overlap/2 * normal.y;
 
-            SDL_FPoint speed_relative {speed_x - circle.speed_x, speed_y - circle.speed_y};
+            SDL_FPoint speed_relative {vel_x - circle.vel_x, vel_y - circle.vel_y};
             float speed_along_normal = dot(speed_relative, normal);
             if (speed_along_normal > 0) { return; } // not moving towards collision
             float speed_along_parallel = dot(speed_relative, parallel);
@@ -76,10 +76,10 @@ namespace physics {
             // recombine
             float change_x = change_normal * normal.x + change_parallel * parallel.x;
             float change_y = change_normal * normal.y + change_parallel * parallel.y;
-            speed_x += change_x;
-            speed_y += change_y;
-            circle.speed_x -= change_x;
-            circle.speed_y -= change_y;
+            vel_x += change_x;
+            vel_y += change_y;
+            circle.vel_x -= change_x;
+            circle.vel_y -= change_y;
         }
 
         void collide_line(const Line &line) {
@@ -107,9 +107,9 @@ namespace physics {
             cx += overlap * normal.x;
             cy += overlap * normal.y;
 
-            float speed_along_normal = dot({speed_x, speed_y}, normal);
+            float speed_along_normal = dot({vel_x, vel_y}, normal);
             if (speed_along_normal > 0) { return; } // not moving towards collision
-            float speed_along_parallel = dot({speed_x, speed_y}, tangent);
+            float speed_along_parallel = dot({vel_x, vel_y}, tangent);
 
             float speed_along_normal_before = speed_along_normal;
 
@@ -139,8 +139,8 @@ namespace physics {
             speed_along_parallel -= friction_change;
 
             // recombine
-            speed_x = speed_along_normal * normal.x + speed_along_parallel * tangent.x;
-            speed_y = speed_along_normal * normal.y + speed_along_parallel * tangent.y;
+            vel_x = speed_along_normal * normal.x + speed_along_parallel * tangent.x;
+            vel_y = speed_along_normal * normal.y + speed_along_parallel * tangent.y;
         }
 
         void draw(SDL_Renderer* renderer) const {
