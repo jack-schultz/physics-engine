@@ -1,5 +1,7 @@
 #pragma once
 #include "circle.hpp"
+#include <cmath>
+#include <optional>
 
 namespace physics {
     struct Spring {
