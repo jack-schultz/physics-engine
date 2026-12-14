@@ -18,10 +18,67 @@ int main() {
     SDL_SetRenderVSync(renderer, 1); // Enables vsync to prevent screen tearing
 
     std::vector<physics::Circle> circles {
-        {100, 100, 20},
-        {140, 100, 20},
+        {100, 100, 10},
+        {200, 100, 10},
+        {100, 200, 10},
+        {200, 200, 10},
+        {400, 100, 10},
+        {500, 100, 10},
+        {400, 200, 10},
+        {500, 200, 10},
     };
-    std::vector<physics::Spring> springs { {circles[0], circles[1]} };
+    std::vector<physics::Spring> springs {
+        {
+            circles[0], circles[1]
+        },
+        {
+            circles[1], circles[2]
+        },
+        {
+            circles[2], circles[3]
+        },
+        {
+            circles[3], circles[0]
+        },
+        {
+            circles[2], circles[0]
+        },
+        {
+            circles[3], circles[1]
+        },
+
+        {
+            circles[3], circles[4]
+        },
+        {
+            circles[1], circles[6]
+        },
+        {
+            circles[3], circles[6]
+        },
+        {
+            circles[1], circles[4]
+        },
+
+        {
+            circles[4], circles[5]
+        },
+        {
+            circles[5], circles[6]
+        },
+        {
+            circles[6], circles[7]
+        },
+        {
+            circles[7], circles[4]
+        },
+        {
+            circles[6], circles[4]
+        },
+        {
+            circles[7], circles[5]
+        },
+    };
     std::vector<physics::Line> lines {
         {
             {800-1, 0},
@@ -85,7 +142,7 @@ int main() {
             }
             // apply spring forces
             for (int i = 0; i < springs.size(); i++) {
-                springs[i].apply();
+                springs[i].apply(dt_physics);
             }
             // collide w all circles
             for (int i = 0; i < circles.size(); i++) {
@@ -114,6 +171,9 @@ int main() {
         }
         for (int i=0; i < lines.size(); i++) {
             lines[i].draw(renderer);
+        }
+        for (int i=0; i < springs.size(); i++) {
+            springs[i].draw(renderer);
         }
 
         // Present canvas to screen

@@ -12,7 +12,7 @@ namespace physics {
         float cx {};
         float cy {};
         int radius {};
-        float vel_x {100};
+        float vel_x {0};
         float vel_y {0};
         float restitution {0.8}; // 0 = slime, 1 = perfect bouncy ball
         float friction    {0.1}; // friction coefficient; rubber on concrete 0.8; steel on steel 0.6; ice on ice 0.03
