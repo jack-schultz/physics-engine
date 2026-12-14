@@ -104,6 +104,7 @@ int main() {
 
     float accumulator = 0; // time since last frame for physics to process
     const float dt_physics = 1.0f / (60.0f * 4.0f); // at 60fps this is ~4 steps per frame
+    bool paused = false;
 
     Uint64 last = SDL_GetTicksNS();
     bool running = true;
@@ -114,8 +115,17 @@ int main() {
             if (event.type == SDL_EVENT_QUIT) {
                 running = false;
             } else
-            if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE) {
-                running = false;
+            if (event.type == SDL_EVENT_KEY_DOWN) {
+                if (event.key.key == SDLK_ESCAPE) {
+                    running = false;
+                } else
+                if (event.key.key == SDLK_0) {
+                    if (paused) {
+                        paused = false;
+                    } else {
+                        paused = true;
+                    }
+                }
             }
         }
 
@@ -126,15 +136,12 @@ int main() {
         dt_frame = std::min(dt_frame, 1.0f / 30.0f);
         last = now;
 
-        // ========= INPUTS ==========
-        // const bool* keys = SDL_GetKeyboardState(nullptr);
-        // if (keys[SDL_SCANCODE_LEFT]) {
-        //     block.x -= speed * dt;
-        // }
-
         // ========= SIMULATE ==========
         // compute in the time since last frame
-        accumulator += dt_frame;
+        ;
+        if (!paused) {
+            accumulator += dt_frame;
+        }
         while (accumulator >= dt_physics) {
             // move circles
             for (int i=0; i < circles.size(); i++) {
